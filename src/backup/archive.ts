@@ -144,6 +144,19 @@ export async function writeBackupBundle(params: {
     });
   }
 
+  // ⚡ Bolt Performance Optimization:
+  // Consolidated 4 sequential `.filter(...).length` calls into a single O(n) `.reduce()` pass.
+  // This reduces array iterations from 4 passes to 1 pass when aggregating client result statuses.
+  const totals = clientResults.reduce(
+    (acc, r) => {
+      if (r.status === "success" || r.status === "partial" || r.status === "skipped" || r.status === "failed") {
+        acc[r.status]++;
+      }
+      return acc;
+    },
+    { success: 0, partial: 0, skipped: 0, failed: 0 }
+  );
+
   const rootManifest = {
     manifestVersion: 1,
     kind: "synctax-backup-bundle",
@@ -158,10 +171,10 @@ export async function writeBackupBundle(params: {
     })),
     totals: {
       clients: clientResults.length,
-      success: clientResults.filter((r) => r.status === "success").length,
-      partial: clientResults.filter((r) => r.status === "partial").length,
-      skipped: clientResults.filter((r) => r.status === "skipped").length,
-      failed: clientResults.filter((r) => r.status === "failed").length,
+      success: totals.success,
+      partial: totals.partial,
+      skipped: totals.skipped,
+      failed: totals.failed,
     },
   };
 
