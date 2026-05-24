@@ -1,0 +1,3 @@
+## 2025-02-12 - Single-Pass Aggregation over Redundant Array Iterations
+**Learning:** In the `writeBackupBundle` function in `src/backup/archive.ts`, there were multiple `.filter().length` calls iterating over the `clientResults` array sequentially for each possible status ('success', 'partial', 'skipped', 'failed'). Array iterations in JavaScript are generally O(N). Doing this four separate times is an anti-pattern.
+**Action:** Replaced these 4 `.filter()` iterations with a single `.reduce()` call. This ensures an O(N) single-pass aggregation over `clientResults` arrays to build the stats objects, minimizing array allocations. Use this technique universally when extracting counts based on varied properties.
