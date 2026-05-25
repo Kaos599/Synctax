@@ -103,30 +103,34 @@ export async function validateCommand(options?: { strict?: boolean }): Promise<b
     ui.success(`Active profile \"${config.activeProfile}\" exists.`, { indent: 2 });
   }
 
-  for (const [id, clientConfig] of Object.entries<any>(config.clients || {})) {
-    if (!clientConfig?.enabled) continue;
+  const enabledClientEntries = Object.entries<any>(config.clients || {}).filter(
+    ([_, clientConfig]) => clientConfig?.enabled
+  );
 
-    const adapter = adapters[id];
-    if (!adapter) {
-      ui.error(`Enabled client \"${id}\" has no adapter implementation.`);
-      healthy = false;
-      continue;
-    }
-
-    const spin = ui.spinner(`Detecting ${adapter.name}...`);
-    try {
-      const detected = await adapter.detect();
-      if (!detected) {
-        spin.fail(`${adapter.name} not detected.`);
+  await Promise.all(
+    enabledClientEntries.map(async ([id, _]) => {
+      const adapter = adapters[id];
+      if (!adapter) {
+        ui.error(`Enabled client "${id}" has no adapter implementation.`);
         healthy = false;
-      } else {
-        spin.succeed(`${adapter.name} detected.`);
+        return;
       }
-    } catch (error: any) {
-      spin.fail(`${adapter.name} detection failed: ${error?.message || String(error)}`);
-      healthy = false;
-    }
-  }
+
+      const spin = ui.spinner(`Detecting ${adapter.name}...`);
+      try {
+        const detected = await adapter.detect();
+        if (!detected) {
+          spin.fail(`${adapter.name} not detected.`);
+          healthy = false;
+        } else {
+          spin.succeed(`${adapter.name} detected.`);
+        }
+      } catch (error: any) {
+        spin.fail(`${adapter.name} detection failed: ${error?.message || String(error)}`);
+        healthy = false;
+      }
+    })
+  );
 
   for (const [name, server] of Object.entries<any>(config.resources?.mcps || {})) {
     const exists = await commandExistsOnPath(server.command);
