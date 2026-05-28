@@ -1,0 +1,3 @@
+## 2023-11-09 - O(N) Array Aggregation with .reduce()
+**Learning:** When aggregating array statistics (e.g. status counts), replacing multiple `.filter().length` calls with a single `.reduce()` is more efficient. However, because the accumulator may contain unrelated keys (like `clients`), checking `if (r.status in acc)` could incorrectly mutate them.
+**Action:** When using `.reduce()` for specific key counting, always validate dynamic keys against a list or specific conditions (e.g., `if (r.status === 'success' || r.status === 'failed')`) before incrementing, rather than broadly trusting the `in` operator.
