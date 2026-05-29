@@ -1,0 +1,3 @@
+## 2024-10-27 - Parallelize validation checks
+**Learning:** Sequential validation operations (`adapter.detect()` and `commandExistsOnPath`) across multiple clients or resources in CLI commands like `validate` add unnecessary delays. Because all resources must be checked (no early exit is applicable unlike path resolution), these can be parallelized with `Promise.all(array.map(async ...))` without losing O(1) early-exit properties.
+**Action:** When validating a collection of resources where every item must be verified, use `Promise.all` to execute the checks concurrently, but remember to ensure any critical initialization errors (like `adapter.detect()`) are explicitly re-thrown if necessary, rather than silently logged.
