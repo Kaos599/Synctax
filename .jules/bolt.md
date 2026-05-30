@@ -1,0 +1,3 @@
+## 2024-05-30 - Refactored MCP Validation for Parallel Execution
+**Learning:** Sequential `for...of` loops performing I/O bound path checks (like `commandExistsOnPath`) create an O(N) bottleneck, taking substantial time for multiple resources. However, directly applying `Promise.all` with state mutations (`healthy = false`) and asynchronous console logs (`ui.error`) can garble output and lead to race conditions.
+**Action:** When parallelizing array loops that perform logging or state updates, map the items to a promise that returns the buffer of errors/issues. Then, iterate sequentially over the resolved results array to apply state mutations and emit UI output deterministically.
