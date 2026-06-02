@@ -1,0 +1,5 @@
+## 2024-05-18 - Parallelizing Path Checks
+
+**Learning:** When validating CLI tool configurations (like checking `commandExistsOnPath`), mapping asynchronous I/O operations (like file system access) and waiting for them sequentially using `for...of` creates an O(N) performance bottleneck. We can significantly improve total execution time by eagerly spawning all these checks via `array.map(async ...)` and wrapping the results in `Promise.all`. However, doing so while maintaining deterministic terminal outputs requires carefully separating the data-fetching and error-buffering phases from the logging and state-mutation phases.
+
+**Action:** Whenever a validation loop is bound primarily by I/O instead of CPU operations, look for opportunities to process them in parallel using `Promise.all`. Accumulate warnings or errors in temporary variables inside the mapped functions, then process those accumulations synchronously afterwards to prevent UI tearing, garbled standard output, or race conditions around shared error state.
