@@ -128,20 +128,34 @@ export async function validateCommand(options?: { strict?: boolean }): Promise<b
     }
   }
 
-  for (const [name, server] of Object.entries<any>(config.resources?.mcps || {})) {
-    const exists = await commandExistsOnPath(server.command);
+  const mcpEntries = Object.entries<any>(config.resources?.mcps || {});
+
+  const mcpResults = await Promise.all(
+    mcpEntries.map(async ([name, server]) => {
+      const exists = await commandExistsOnPath(server.command);
+
+      const missingEnvs: { envKey: string; envName: string }[] = [];
+      for (const [envKey, envValue] of Object.entries<string>(server.env || {})) {
+        if (!envValue?.startsWith("$")) continue;
+        const envName = envValue.replace(/^\$/, "");
+        if (!process.env[envName]) {
+          missingEnvs.push({ envKey, envName });
+        }
+      }
+
+      return { name, server, exists, missingEnvs };
+    })
+  );
+
+  for (const { name, server, exists, missingEnvs } of mcpResults) {
     if (!exists) {
       ui.error(`MCP \"${name}\" command not found on PATH: ${server.command}`);
       healthy = false;
     }
 
-    for (const [envKey, envValue] of Object.entries<string>(server.env || {})) {
-      if (!envValue?.startsWith("$")) continue;
-      const envName = envValue.replace(/^\$/, "");
-      if (!process.env[envName]) {
-        ui.error(`MCP \"${name}\" env \"${envKey}\" references missing ${envName}.`);
-        healthy = false;
-      }
+    for (const { envKey, envName } of missingEnvs) {
+      ui.error(`MCP "${name}" env "${envKey}" references missing ${envName}.`);
+      healthy = false;
     }
   }
 
