@@ -1,0 +1,3 @@
+## 2024-05-17 - Parallelizing I/O Loops with Promise.all and Error Buffering
+**Learning:** When refactoring sequential `for...of` loops that log UI warnings or modify global states (like terminal spinners or `ui.error()`), mapping mapped `Promise.all` arrays must capture and return the errors or results instead of emitting them immediately within the async callback. This prevents garbled terminal output or race conditions.
+**Action:** When migrating from `for...of` to `Promise.all` + `map`, collect errors/outputs into an array, and iterate over that returned nested array afterward synchronously to report issues.
