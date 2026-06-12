@@ -1,0 +1,3 @@
+## 2024-06-12 - Parallelize independent validations with buffered logging
+**Learning:** When validating a collection of independent resources (like `commandExistsOnPath` for multiple MCPs), sequential loops create an O(N) execution time bottleneck. However, converting to `Promise.all` directly while still calling `ui.error()` inside the mapped functions can cause race conditions and interleaved output with terminal UI components.
+**Action:** Always buffer the errors/issues inside the `Promise.all` map function and return them as an array. After the parallel execution resolves, synchronously iterate over the results array to emit `ui.error()` or other UI logs safely.
