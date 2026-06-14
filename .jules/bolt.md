@@ -1,0 +1,3 @@
+## 2025-02-23 - Validation Botteneck
+**Learning:** Sequential calls to `commandExistsOnPath` in `src/commands/validate.ts` created an O(N) I/O bottleneck when verifying multiple tools. When iterating across configuration elements that require isolated validation without shared terminal control, JavaScript's default array methods cause serial execution unless wrapped in `Promise.all`. However, early-exit I/O-bound processes should use sequential `for...of` internally, while the outer collection should be mapped via `Promise.all` as long as terminal output is buffered to avoid interleaving.
+**Action:** When performing I/O bound checks across a collection of independent configurations, use `Promise.all` with a buffered result pattern before emitting terminal logs.
