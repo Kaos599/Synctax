@@ -1,0 +1,3 @@
+## 2025-02-23 - Sequential commandExistsOnPath bottlenecks validate
+**Learning:** Checking for MCP commands one by one via `commandExistsOnPath` blocks validate process heavily, doing multiple IO operations sequentially. `Promise.all` can parallelize these independent validations because it's an array of resources.
+**Action:** When validating collections of independent resources (like multiple MCPs via `commandExistsOnPath`), parallelize the checks using `Promise.all` as long as they don't trigger concurrent terminal spinners (like `adapter.detect()` does). Buffer terminal outputs internally and print them afterwards to prevent race conditions.
