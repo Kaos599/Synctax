@@ -128,20 +128,35 @@ export async function validateCommand(options?: { strict?: boolean }): Promise<b
     }
   }
 
-  for (const [name, server] of Object.entries<any>(config.resources?.mcps || {})) {
-    const exists = await commandExistsOnPath(server.command);
-    if (!exists) {
-      ui.error(`MCP \"${name}\" command not found on PATH: ${server.command}`);
-      healthy = false;
-    }
-
-    for (const [envKey, envValue] of Object.entries<string>(server.env || {})) {
-      if (!envValue?.startsWith("$")) continue;
-      const envName = envValue.replace(/^\$/, "");
-      if (!process.env[envName]) {
-        ui.error(`MCP \"${name}\" env \"${envKey}\" references missing ${envName}.`);
-        healthy = false;
+  // Performance optimization: Parallelize MCP validation checks.
+  // We use Promise.all to concurrently execute I/O-bound commandExistsOnPath checks across all MCPs.
+  // Errors are buffered locally within the map function and collected into mcpResults.
+  // We then iterate synchronously over the results to log the errors and update the `healthy` state,
+  // preventing interleaved terminal output and race conditions.
+  const mcpEntries = Object.entries<any>(config.resources?.mcps || {});
+  const mcpResults = await Promise.all(
+    mcpEntries.map(async ([name, server]) => {
+      const errors: string[] = [];
+      const exists = await commandExistsOnPath(server.command);
+      if (!exists) {
+        errors.push(`MCP "${name}" command not found on PATH: ${server.command}`);
       }
+
+      for (const [envKey, envValue] of Object.entries<string>(server.env || {})) {
+        if (!envValue?.startsWith("$")) continue;
+        const envName = envValue.replace(/^\$/, "");
+        if (!process.env[envName]) {
+          errors.push(`MCP "${name}" env "${envKey}" references missing ${envName}.`);
+        }
+      }
+      return errors;
+    })
+  );
+
+  for (const errors of mcpResults) {
+    for (const errorMsg of errors) {
+      ui.error(errorMsg);
+      healthy = false;
     }
   }
 
