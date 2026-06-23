@@ -1,0 +1,4 @@
+
+## 2024-05-18 - Sequential I/O in CLI Commands
+**Learning:** When validating a collection of independent resources (like checking CLI commands exist in `validateCommand`), executing them sequentially in a `for...of` loop creates an O(N) delay bottleneck due to I/O operations (like `fs.access`). However, when converting to parallel execution using `Promise.all`, direct `console.log` or `ui.error` calls within the mapped async functions can interleave terminal output.
+**Action:** Parallelize independent validation checks using `Promise.all`, but buffer errors internally within the mapped functions. After resolution, iterate over the results synchronously to log warnings and mutate global states like `healthy`. This achieves fast execution times without garbling terminal output or causing race conditions.
