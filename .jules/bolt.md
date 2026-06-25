@@ -1,0 +1,3 @@
+## 2024-06-25 - Parallelizing Validation Bottleneck
+**Learning:** In the `synctax` validation command, verifying MCP tools with `commandExistsOnPath` sequentially caused O(n) delay because it iterates through the entire `PATH` variable synchronously for each entry. It's a key optimization here to parallelize these independent checks across multiple entries via `Promise.all` to reduce this bottleneck, while being careful not to interleave terminal UI outputs.
+**Action:** Use `Promise.all` combined with deferred error arrays rather than sequential UI logging when parallelizing multi-item validation logic that interacts with the terminal UI.

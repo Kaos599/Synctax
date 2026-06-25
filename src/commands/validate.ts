@@ -128,18 +128,34 @@ export async function validateCommand(options?: { strict?: boolean }): Promise<b
     }
   }
 
-  for (const [name, server] of Object.entries<any>(config.resources?.mcps || {})) {
-    const exists = await commandExistsOnPath(server.command);
-    if (!exists) {
-      ui.error(`MCP \"${name}\" command not found on PATH: ${server.command}`);
-      healthy = false;
-    }
+  const mcpEntries = Object.entries<any>(config.resources?.mcps || {});
+  if (mcpEntries.length > 0) {
+    // ⚡ Bolt Performance Optimization:
+    // Parallelize validation of MCP commands across all entries using Promise.all
+    // rather than sequential for...of loops. This changes the delay to O(1) time complexity.
+    // Errors are collected and deferred so ui logging isn't mangled by concurrency.
+    const mcpResults = await Promise.all(
+      mcpEntries.map(async ([name, server]) => {
+        const issues: string[] = [];
+        const exists = await commandExistsOnPath(server.command);
+        if (!exists) {
+          issues.push(`MCP \"${name}\" command not found on PATH: ${server.command}`);
+        }
 
-    for (const [envKey, envValue] of Object.entries<string>(server.env || {})) {
-      if (!envValue?.startsWith("$")) continue;
-      const envName = envValue.replace(/^\$/, "");
-      if (!process.env[envName]) {
-        ui.error(`MCP \"${name}\" env \"${envKey}\" references missing ${envName}.`);
+        for (const [envKey, envValue] of Object.entries<string>(server.env || {})) {
+          if (!envValue?.startsWith("$")) continue;
+          const envName = envValue.replace(/^\$/, "");
+          if (!process.env[envName]) {
+            issues.push(`MCP \"${name}\" env \"${envKey}\" references missing ${envName}.`);
+          }
+        }
+        return issues;
+      })
+    );
+
+    for (const issues of mcpResults) {
+      for (const issue of issues) {
+        ui.error(issue);
         healthy = false;
       }
     }
