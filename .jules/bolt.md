@@ -1,0 +1,3 @@
+## 2024-05-18 - Promise.all file access speedup
+**Learning:** `commandExistsOnPath` sequentially checks every directory in the PATH using `fs.access`. When validating multiple MCP servers (e.g. 50+), iterating these sequentially caused a severe O(N) bottleneck, taking ~1 second to complete instead of mere milliseconds.
+**Action:** When validating a collection of independent resources where every item must be checked (like file access for multiple commands), parallelize the calls using `Promise.all` across the array to drastically reduce wall-clock time from I/O latency, as long as it doesn't conflict with concurrent UI spinners.

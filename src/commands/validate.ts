@@ -128,8 +128,17 @@ export async function validateCommand(options?: { strict?: boolean }): Promise<b
     }
   }
 
-  for (const [name, server] of Object.entries<any>(config.resources?.mcps || {})) {
-    const exists = await commandExistsOnPath(server.command);
+  const mcpEntries = Object.entries<any>(config.resources?.mcps || {});
+
+  // Parallelize command existence checks to avoid O(N) sequential file system latency
+  const mcpResults = await Promise.all(
+    mcpEntries.map(async ([name, server]) => {
+      const exists = await commandExistsOnPath(server.command);
+      return { name, server, exists };
+    })
+  );
+
+  for (const { name, server, exists } of mcpResults) {
     if (!exists) {
       ui.error(`MCP \"${name}\" command not found on PATH: ${server.command}`);
       healthy = false;
